@@ -1,79 +1,67 @@
+-- Precaución: Drops para borrar las tablas (Descomentar para ejecutar)
+
 DROP TABLE BODEGA_GRANDE CASCADE CONSTRAINTS;
 DROP TABLE BODEGA_MEDIANA CASCADE CONSTRAINTS;
 DROP TABLE CASILLERO CASCADE CONSTRAINTS;
-DROP TABLE UNIDAD_ALMACENAJE CASCADE CONSTRAINTS;
 DROP TABLE CLIENTE CASCADE CONSTRAINTS;
 
--- 1. Tabla CLIENTE (entidad relacionada 1 a muchos)
 CREATE TABLE CLIENTE (
-    id NUMBER PRIMARY KEY,
-    rut VARCHAR2(12) NOT NULL UNIQUE,
+    id NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    rut VARCHAR2(15) NOT NULL UNIQUE,
     nombre VARCHAR2(50) NOT NULL,
     apellido VARCHAR2(50) NOT NULL,
-    telefono VARCHAR2(15) NOT NULL,
-    correo VARCHAR2(100) NOT NULL
+    telefono VARCHAR2(20) NOT NULL,
+    correo_electronico VARCHAR2(100) NOT NULL UNIQUE
 );
 
--- 2. Tabla UNIDAD_ALMACENAJE (clase abstracta / atributos comunes)
--- cliente_id es nullable porque una unidad disponible o en mantención puede no tener cliente asignado
-CREATE TABLE UNIDAD_ALMACENAJE (
-    id VARCHAR2(10) PRIMARY KEY, -- Formato BT-XXX
-    tipo_unidad VARCHAR2(20) NOT NULL CHECK (tipo_unidad IN ('CASILLERO', 'BODEGA_MEDIANA', 'BODEGA_GRANDE')),
-    estado VARCHAR2(25) NOT NULL CHECK (estado IN ('Disponible', 'Arrendado', 'En Mantenimiento')),
-    precio_base_mensual NUMBER(10, 2) NOT NULL CHECK (precio_base_mensual > 0),
-    metros_cuadrados NUMBER(8, 2) NOT NULL CHECK (metros_cuadrados > 0),
-    cliente_id NUMBER REFERENCES CLIENTE(id)
-);
-
--- 3. Subtabla CASILLERO
 CREATE TABLE CASILLERO (
-    id VARCHAR2(10) PRIMARY KEY REFERENCES UNIDAD_ALMACENAJE(id) ON DELETE CASCADE,
-    tipo_seguridad VARCHAR2(20) NOT NULL CHECK (tipo_seguridad IN ('Básico', 'Medio', 'Alto')),
-    candado_incluido NUMBER(1) NOT NULL CHECK (candado_incluido IN (0, 1))
+    id VARCHAR2(10) PRIMARY KEY,
+    estado VARCHAR2(20) NOT NULL CHECK (estado IN ('Disponible', 'Arrendado', 'En Mantenimiento')),
+    precio_base_mensual NUMBER(10, 2) NOT NULL CHECK (precio_base_mensual >= 0),
+    metros_cuadrados NUMBER(6, 2) NOT NULL CHECK (metros_cuadrados > 0),
+    arrendatario_id NUMBER REFERENCES CLIENTE(id),
+    tipo_seguridad VARCHAR2(10) NOT NULL CHECK (tipo_seguridad IN ('Basico', 'Medio', 'Alto'))
 );
 
--- 4. Subtabla BODEGA_MEDIANA
 CREATE TABLE BODEGA_MEDIANA (
-    id VARCHAR2(10) PRIMARY KEY REFERENCES UNIDAD_ALMACENAJE(id) ON DELETE CASCADE,
+    id VARCHAR2(10) PRIMARY KEY,
+    estado VARCHAR2(20) NOT NULL CHECK (estado IN ('Disponible', 'Arrendado', 'En Mantenimiento')),
+    precio_base_mensual NUMBER(10 ,2) NOT NULL CHECK (precio_base_mensual >= 0),
+    metros_cuadrados NUMBER(6, 2) NOT NULL CHECK (metros_cuadrados > 0),
+    arrendatario_id NUMBER REFERENCES CLIENTE(id),
     altura_metros NUMBER(5, 2) NOT NULL CHECK (altura_metros > 0),
-    capacidad_maxima_kg NUMBER(10, 2) NOT NULL CHECK (capacidad_maxima_kg > 0)
+    capacidad_maxima_kg NUMBER(8, 2) NOT NULL CHECK (capacidad_maxima_kg > 0)
 );
 
--- 5. Subtabla BODEGA_GRANDE
 CREATE TABLE BODEGA_GRANDE (
-    id VARCHAR2(10) PRIMARY KEY REFERENCES UNIDAD_ALMACENAJE(id) ON DELETE CASCADE,
+    id VARCHAR2(10) PRIMARY KEY,
+    estado VARCHAR2(20) NOT NULL CHECK (estado IN ('Disponible', 'Arrendado', 'En Mantenimiento')),
+    precio_base_mensual NUMBER(10, 2) NOT NULL CHECK (precio_base_mensual >= 0),
+    metros_cuadrados NUMBER(6, 2) NOT NULL CHECK (metros_cuadrados > 0),
+    arrendatario_id NUMBER REFERENCES CLIENTE(id),
     altura_metros NUMBER(5, 2) NOT NULL CHECK (altura_metros > 0),
-    capacidad_maxima_kg NUMBER(10, 2) NOT NULL CHECK (capacidad_maxima_kg > 0),
-    acceso_vehicular NUMBER(1) NOT NULL CHECK (acceso_vehicular IN (0, 1)),
-    climatizada NUMBER(1) NOT NULL CHECK (climatizada IN (0, 1))
+    capacidad_maxima_kg NUMBER(8, 2) NOT NULL CHECK (capacidad_maxima_kg > 0),
+    acceso_vehicular NUMBER(1) NOT NULL CHECK (acceso_vehicular IN (0, 1))
 );
 
--- Datos de prueba iniciales
-INSERT INTO CLIENTE (id, rut, nombre, apellido, telefono, correo)
-VALUES (1, '12.345.678-9', 'Camila', 'Soto', '+56987654321', 'camila.soto@email.cl');
+INSERT INTO CLIENTE (rut, nombre, apellido, telefono, correo_electronico) VALUES ('16.482.910-3', 'Camila', 'Rojas', '+56984123091', 'camila.rojas@correo.cl');
+INSERT INTO CLIENTE (rut, nombre, apellido, telefono, correo_electronico) VALUES ('18.239.471-8', 'Matias', 'Contreras', '+56976543218', 'm.contreras@correo.cl');
+INSERT INTO CLIENTE (rut, nombre, apellido, telefono, correo_electronico) VALUES ('15.904.312-K', 'Valentina', 'Sepulveda', '+56991287450', 'val.sepulveda@correo.cl');
+INSERT INTO CLIENTE (rut, nombre, apellido, telefono, correo_electronico) VALUES ('19.765.104-2', 'Javier', 'Morales', '+56965419823', 'javier.morales@correo.cl');
 
-INSERT INTO CLIENTE (id, rut, nombre, apellido, telefono, correo)
-VALUES (2, '98.765.432-1', 'Diego', 'Muñoz', '+56912345678', 'diego.munoz@email.cl');
+INSERT INTO CASILLERO (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, tipo_seguridad) VALUES ('BT-001', 'Disponible', 12000.00, 1.50, NULL, 'Basico');
+INSERT INTO CASILLERO (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, tipo_seguridad) VALUES ('BT-002', 'Arrendado', 15000.00, 2.00, 1, 'Medio');
+INSERT INTO CASILLERO (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, tipo_seguridad) VALUES ('BT-003', 'En Mantenimiento', 18000.00, 2.00, NULL, 'Alto');
+INSERT INTO CASILLERO (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, tipo_seguridad) VALUES ('BT-004', 'Arrendado', 12000.00, 1.50, 1, 'Basico');
 
--- Casillero (BT-001)
-INSERT INTO UNIDAD_ALMACENAJE (id, tipo_unidad, estado, precio_base_mensual, metros_cuadrados, cliente_id)
-VALUES ('BT-001', 'CASILLERO', 'Arrendado', 25000, 1.5, 1);
+INSERT INTO BODEGA_MEDIANA (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, altura_metros, capacidad_maxima_kg) VALUES ('BT-005', 'Arrendado', 45000.00, 12.00, 1, 3.00, 1500.00);
+INSERT INTO BODEGA_MEDIANA (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, altura_metros, capacidad_maxima_kg) VALUES ('BT-006', 'Disponible', 50000.00, 15.00, NULL, 3.20, 2000.00);
+INSERT INTO BODEGA_MEDIANA (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, altura_metros, capacidad_maxima_kg) VALUES ('BT-007', 'Arrendado', 48000.00, 10.00, 2, 2.80, 1200.00);
+INSERT INTO BODEGA_MEDIANA (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, altura_metros, capacidad_maxima_kg) VALUES ('BT-008', 'En Mantenimiento', 52000.00, 18.00, NULL, 3.50, 2500.00);
 
-INSERT INTO CASILLERO (id, tipo_seguridad, candado_incluido)
-VALUES ('BT-001', 'Alto', 1);
-
--- Bodega Mediana (BT-002)
-INSERT INTO UNIDAD_ALMACENAJE (id, tipo_unidad, estado, precio_base_mensual, metros_cuadrados, cliente_id)
-VALUES ('BT-002', 'BODEGA_MEDIANA', 'Disponible', 80000, 12.0, NULL);
-
-INSERT INTO BODEGA_MEDIANA (id, altura_metros, capacidad_maxima_kg)
-VALUES ('BT-002', 2.5, 1500);
-
--- Bodega Grande (BT-003)
-INSERT INTO UNIDAD_ALMACENAJE (id, tipo_unidad, estado, precio_base_mensual, metros_cuadrados, cliente_id)
-VALUES ('BT-003', 'BODEGA_GRANDE', 'En Mantenimiento', 150000, 30.0, NULL);
-
-INSERT INTO BODEGA_GRANDE (id, altura_metros, capacidad_maxima_kg, acceso_vehicular, climatizada)
-VALUES ('BT-003', 4.0, 5000, 1, 1);
+INSERT INTO BODEGA_GRANDE (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, altura_metros, capacidad_maxima_kg, acceso_vehicular) VALUES ('BT-009', 'Arrendado', 90000.00, 35.00, 3, 4.50, 6000.00, 1);
+INSERT INTO BODEGA_GRANDE (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, altura_metros, capacidad_maxima_kg, acceso_vehicular) VALUES ('BT-010', 'Disponible', 85000.00, 30.00, NULL, 4.00, 5000.00, 0);
+INSERT INTO BODEGA_GRANDE (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, altura_metros, capacidad_maxima_kg, acceso_vehicular) VALUES ('BT-011', 'Arrendado', 95000.00, 40.00, 4, 5.00, 8000.00, 1);
+INSERT INTO BODEGA_GRANDE (id, estado, precio_base_mensual, metros_cuadrados, arrendatario_id, altura_metros, capacidad_maxima_kg, acceso_vehicular) VALUES ('BT-012', 'En Mantenimiento', 88000.00, 32.00, NULL, 4.20, 5500.00, 0);
 
 COMMIT;
